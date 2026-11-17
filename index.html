@@ -1,0 +1,540 @@
+<!doctype html>
+<!-- SmartHire: a resume vs job description matcher in ONE HTML file. No server, no installs. -->
+<html lang="en"> <!-- tells the browser the page is in English -->
+<head>
+  <meta charset="utf-8"> <!-- lets the page show all normal characters correctly -->
+  <meta name="viewport" content="width=device-width, initial-scale=1"> <!-- makes the page fit phone screens -->
+  <title>SmartHire - Resume Match</title> <!-- text shown on the browser tab -->
+  <style>
+    /* ---------- CSS: how the page LOOKS ---------- */
+
+    :root { /* colour names we reuse everywhere (light theme) */
+      --bg1:#eef1ff; --bg2:#f7f0ff;            /* soft blue-to-lilac page background */
+      --card:#ffffff; --line:#e3e6f3;          /* card colour and thin border colour */
+      --ink:#1b2033; --mute:#667090;           /* main text and grey helper text */
+      --brand1:#4f46e5; --brand2:#8b5cf6;      /* indigo and violet used for the brand gradient */
+      --good:#0f9d6b; --good-bg:#e1f6ed;       /* green for strong match and matched skills */
+      --mid:#d98a00;  --mid-bg:#fff2d6;        /* amber for moderate match */
+      --bad:#d6336c;  --bad-bg:#fde6ee;        /* rose for weak match and missing skills */
+      --shadow:0 10px 30px rgba(79,70,229,.10);/* soft coloured shadow under cards */
+      --onbrand:#ffffff;                       /* text colour on top of the gradient button */
+    }
+    @media (prefers-color-scheme: dark) { /* automatic dark theme if the device is set to dark mode */
+      :root {
+        --bg1:#12142a; --bg2:#1b1233;
+        --card:#1c1f3a; --line:#2d3157;
+        --ink:#eceffc; --mute:#9aa3c7;
+        --brand1:#818cf8; --brand2:#c4a5ff;    /* lighter indigo and violet so text stays readable on dark */
+        --onbrand:#12142a;                     /* dark text on the light gradient button */
+        --good:#34d399; --good-bg:#0f3a2e;
+        --mid:#fbbf24;  --mid-bg:#3d3010;
+        --bad:#fb7185;  --bad-bg:#40182a;
+        --shadow:0 10px 30px rgba(0,0,0,.35);
+      }
+    }
+
+    * { box-sizing: border-box; } /* padding stays inside the box, which keeps sizing simple */
+    body { /* the whole page */
+      margin:0; min-height:100vh;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* clean modern font stack */
+      color:var(--ink);
+      background: linear-gradient(135deg, var(--bg1), var(--bg2)) fixed; /* gradient stays still while scrolling */
+    }
+    main { max-width: 980px; margin: 0 auto; padding: 40px 20px 56px; } /* centred column with breathing room */
+
+    /* ----- Header ----- */
+    header { display:flex; align-items:center; gap:14px; margin-bottom:28px; } /* logo and text side by side */
+    .logo { /* the little gradient square with an icon */
+      width:48px; height:48px; border-radius:14px; display:grid; place-items:center;
+      background: linear-gradient(135deg, var(--brand1), var(--brand2));
+      box-shadow: 0 8px 20px rgba(79,70,229,.35);
+    }
+    .logo svg { width:26px; height:26px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; } /* white line icon */
+    h1 { /* app name with gradient text */
+      margin:0; font-size:1.9rem; letter-spacing:-.02em;
+      background: linear-gradient(90deg, var(--brand1), var(--brand2));
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+    }
+    .sub { margin:2px 0 0; color:var(--mute); } /* grey line under the name */
+
+    /* ----- Cards ----- */
+    .card { /* shared look for the input card and the result cards */
+      background:var(--card); border:1px solid var(--line); border-radius:18px;
+      padding:24px; box-shadow:var(--shadow);
+    }
+    .grid { display:grid; grid-template-columns: 1fr 1fr; gap:20px; } /* two columns: resume | job */
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } } /* one column on phones */
+
+    label { display:block; font-weight:600; font-size:.92rem; margin:0 0 8px; } /* small bold labels */
+    textarea, select { /* the text boxes and the dropdown */
+      width:100%; padding:12px 14px; font:inherit; color:var(--ink);
+      background:transparent; border:1px solid var(--line); border-radius:12px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    textarea { min-height:190px; resize:vertical; line-height:1.5; } /* tall boxes the user can resize */
+    textarea:focus, select:focus { /* glow when the user clicks into a box */
+      outline:none; border-color:var(--brand1); box-shadow:0 0 0 4px rgba(79,70,229,.15);
+    }
+    select option { color:#1b2033; } /* keeps dropdown options readable in dark mode */
+    .file { margin-top:10px; font-size:.85rem; color:var(--mute); } /* the "load .txt" line */
+    .file input { font-size:.85rem; } /* the file picker itself */
+
+    .controls { display:flex; flex-wrap:wrap; gap:14px; align-items:end; margin-top:20px; } /* dropdown + buttons row */
+    .controls .field { flex:1 1 280px; } /* dropdown grows to fill space */
+    button { /* shared button look */
+      font:inherit; font-weight:600; border-radius:12px; padding:12px 22px; cursor:pointer;
+      transition: transform .15s, box-shadow .15s, background .15s;
+    }
+    .primary { /* the main gradient button */
+      border:0; color:var(--onbrand); background: linear-gradient(135deg, var(--brand1), var(--brand2));
+      box-shadow:0 8px 20px rgba(79,70,229,.30);
+    }
+    .primary:hover { transform: translateY(-1px); box-shadow:0 12px 26px rgba(79,70,229,.38); } /* lifts slightly on hover */
+    .ghost { background:transparent; color:var(--brand1); border:1px solid var(--line); } /* quieter secondary button */
+    .ghost:hover { background: rgba(79,70,229,.08); }
+    :focus-visible { outline:3px solid var(--brand1); outline-offset:2px; } /* clear outline for keyboard users */
+
+    /* ----- Result ----- */
+    #result { margin-top:24px; display:none; } /* hidden until there is an answer */
+    .result-top { display:flex; flex-wrap:wrap; align-items:center; gap:28px; } /* ring on the left, text on the right */
+    .ring { position:relative; width:150px; height:150px; flex:none; } /* box that holds the score ring */
+    .ring svg { width:100%; height:100%; transform: rotate(-90deg); } /* start the arc at the top */
+    .ring .track { stroke:var(--line); } /* grey full circle behind */
+    .ring .arc { stroke:var(--good); transition: stroke-dashoffset .8s ease, stroke .4s; } /* coloured arc that animates */
+    .ring-text { position:absolute; inset:0; display:grid; place-items:center; text-align:center; } /* number in the middle */
+    .ring-text b { font-size:1.9rem; line-height:1; } /* the big percentage (sized to fit inside the ring) */
+    .ring-text .lbl { font-size:.75rem; color:var(--mute); } /* the word "match" (own class so it does not shrink the number) */
+    .verdict { flex:1 1 260px; } /* the advice text area */
+    .badge { /* little coloured label like "Strong match" */
+      display:inline-block; padding:4px 12px; border-radius:99px; font-size:.8rem; font-weight:700;
+    }
+    .badge.good { background:var(--good-bg); color:var(--good); }
+    .badge.mid  { background:var(--mid-bg);  color:var(--mid); }
+    .badge.bad  { background:var(--bad-bg);  color:var(--bad); }
+    .verdict p { margin:10px 0 4px; font-size:1.05rem; } /* the advice sentence */
+    .verdict .count { margin:0 0 4px; font-weight:600; } /* "7 of 13 skills" line */
+    small { color:var(--mute); display:block; } /* helper text */
+
+    .lists { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-top:24px; } /* matched | missing */
+    @media (max-width: 720px) { .lists { grid-template-columns:1fr; } }
+    .lists h3, .check h3 { margin:0 0 10px; font-size:.95rem; } /* small headings */
+    .chips span { /* skill pills */
+      display:inline-block; margin:0 6px 8px 0; padding:5px 12px; border-radius:99px;
+      font-size:.85rem; font-weight:500;
+    }
+    .ok span  { background:var(--good-bg); color:var(--good); } /* green pills */
+    .bad2 span{ background:var(--bad-bg);  color:var(--bad); }  /* rose pills */
+    .chips .none { background:transparent; color:var(--mute); padding-left:0; } /* "none" shown quietly */
+
+    .others { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); font-size:.88rem; color:var(--mute); } /* the two word-based scores */
+    .tools { display:flex; flex-wrap:wrap; gap:12px; margin-top:18px; } /* copy / print buttons */
+    .tools button { padding:9px 18px; font-size:.9rem; } /* slightly smaller than the main buttons */
+
+    /* ----- Resume check card ----- */
+    #check { margin-top:20px; display:none; } /* hidden until there is an answer */
+    .checkgrid { display:grid; grid-template-columns:1fr 1fr; gap:24px; } /* checklist | numbers and next steps */
+    @media (max-width: 720px) { .checkgrid { grid-template-columns:1fr; } }
+    .check ul { list-style:none; margin:0; padding:0; } /* plain lists without bullets */
+    .check li { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); font-size:.92rem; } /* one checklist row */
+    .tag { padding:2px 10px; border-radius:99px; font-size:.78rem; font-weight:600; } /* Found / Not found pill */
+    .tag.yes { background:var(--good-bg); color:var(--good); }
+    .tag.no  { background:var(--bad-bg);  color:var(--bad); }
+    .check .tips li { display:block; border-bottom:0; padding:5px 0 5px 18px; position:relative; } /* next steps are plain lines */
+    .check .tips li::before { content:""; position:absolute; left:2px; top:.85em; width:7px; height:7px; border-radius:50%; background:var(--brand1); } /* little round marker */
+    #stats { margin:0 0 6px; font-size:.92rem; color:var(--mute); } /* word count line */
+
+    @media (prefers-reduced-motion: reduce) { .ring .arc, button { transition:none; } } /* no animation for people who turn it off */
+    @media print { /* when printing or saving as PDF: hide the inputs, keep the results */
+      body { background:#fff; }
+      header .sub, form, .tools { display:none; }
+      .card { box-shadow:none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo"> <!-- gradient square with a document-check icon -->
+      <svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m9 14 2 2 4-4"/></svg>
+    </div>
+    <div>
+      <h1>SmartHire</h1> <!-- app name -->
+      <p class="sub">See how well your resume matches a job, and which skills to add.</p> <!-- one-line explanation -->
+    </div>
+  </header>
+
+  <form id="form" class="card"> <!-- the input card; JavaScript below handles the submit -->
+    <div class="grid"> <!-- two columns -->
+      <div>
+        <label for="resume">Your resume</label>
+        <textarea id="resume" placeholder="Paste your resume text here..."></textarea> <!-- resume goes here -->
+        <div class="file">or load a .txt file: <input type="file" id="file" accept=".txt"></div> <!-- optional file upload -->
+      </div>
+      <div>
+        <label for="job">Job description</label>
+        <textarea id="job" placeholder="Paste the job description here..."></textarea> <!-- job description goes here -->
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="field">
+        <label for="method">Scoring method</label>
+        <select id="method"> <!-- three ways of scoring -->
+          <option value="skills">Skills covered - recommended</option>
+          <option value="keyword">Keyword match - how many job words are in my resume</option>
+          <option value="tfidf">TF-IDF similarity - rare words count more</option>
+        </select>
+      </div>
+      <button type="button" class="ghost" id="clear">Clear</button> <!-- empties both boxes -->
+      <button type="button" class="ghost" id="example">Try an example</button> <!-- fills both boxes with sample text -->
+      <button type="submit" class="primary">Analyze match</button> <!-- runs the analysis -->
+    </div>
+  </form>
+
+  <section id="result" class="card" aria-live="polite"> <!-- results appear here -->
+    <div class="result-top">
+      <div class="ring"> <!-- circular score gauge drawn with SVG -->
+        <svg viewBox="0 0 120 120">
+          <circle class="track" cx="60" cy="60" r="52" fill="none" stroke-width="10"/> <!-- grey background circle -->
+          <circle class="arc" id="arc" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="326.73"/> <!-- coloured progress arc (326.73 = circle length) -->
+        </svg>
+        <div class="ring-text"><div><b><span id="score">0</span>%</b><br><span class="lbl">match</span></div></div> <!-- number inside the ring -->
+      </div>
+      <div class="verdict">
+        <span class="badge good" id="badge">Strong match</span> <!-- coloured verdict label -->
+        <p class="count" id="count"></p> <!-- e.g. "7 of 13 skills covered" -->
+        <p id="feedback"></p> <!-- one-line advice -->
+        <small id="method-note"></small> <!-- which method was used -->
+        <small id="history-note"></small> <!-- comparison with your previous run -->
+      </div>
+    </div>
+    <div class="lists">
+      <div><h3>Matched skills</h3><div id="matched" class="chips ok"></div></div> <!-- skills you have -->
+      <div><h3>Missing skills</h3><div id="missing" class="chips bad2"></div></div> <!-- skills you lack -->
+    </div>
+    <div class="others" id="others"></div> <!-- the two word-based scores as a second opinion -->
+    <div class="tools">
+      <button type="button" class="ghost" id="copy">Copy summary</button> <!-- copies a text summary -->
+      <button type="button" class="ghost" id="print">Print or save as PDF</button> <!-- opens the print dialog -->
+    </div>
+  </section>
+
+  <section id="check" class="card check"> <!-- checks the resume itself, not the match -->
+    <div class="checkgrid">
+      <div>
+        <h3>What recruiters look for</h3>
+        <ul id="checklist"></ul> <!-- Found / Not found rows -->
+      </div>
+      <div>
+        <h3>Your resume in numbers</h3>
+        <p id="stats"></p> <!-- word count, numbers, action verbs -->
+        <h3 style="margin-top:18px">Next steps</h3>
+        <ul class="tips" id="tips"></ul> <!-- short, specific advice -->
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // ---------- JavaScript: the "brain" of the page. It all runs inside your browser. ----------
+
+  // Skills to look for. Each skill has a list of other ways people write it (aliases),
+  // so "ML" counts as "machine learning" and "k8s" counts as "kubernetes". Add your own any time.
+  const SKILLS = {
+    "python":[], "java":[], "javascript":["js"], "typescript":[], "c++":["cpp"], "c#":[], "go":[], "kotlin":[],
+    "sql":[], "mysql":[], "postgresql":["postgres"], "mongodb":["mongo"], "redis":[], "kafka":[],
+    "flask":[], "django":[], "fastapi":[], "spring boot":["springboot"], "react":["react.js","reactjs"],
+    "node":["node.js","nodejs"], "express":["express.js"], "html":["html5"], "css":["css3"], "graphql":[],
+    "git":[], "github":[], "docker":[], "kubernetes":["k8s"], "jenkins":[], "terraform":[], "ansible":[],
+    "ci/cd":["cicd","ci cd","continuous integration"], "devops":[], "devsecops":[], "linux":[], "bash":[],
+    "aws":["amazon web services"], "azure":[], "gcp":["google cloud"], "prometheus":[], "grafana":[],
+    "machine learning":["ml"], "deep learning":[], "nlp":["natural language processing"], "llm":["llms","large language models"],
+    "generative ai":["genai","gen ai"], "tensorflow":[], "pytorch":[], "scikit-learn":["sklearn"], "pandas":[], "numpy":[],
+    "tableau":[], "power bi":["powerbi"], "excel":[],
+    "rest api":["rest apis","restful api","restful apis","restful"], "microservices":[], "system design":[],
+    "data structures":["dsa"], "algorithms":[], "object oriented programming":["oop","oops","object-oriented"],
+    "dbms":["database management"], "operating systems":[], "computer networks":[],
+    "agile":[], "scrum":[], "jira":[], "testing":["unit testing","unit tests","pytest"]
+  };
+
+  // Flatten the table above into one list of [written form, main skill name], longest first
+  // so that "machine learning" is matched before anything shorter inside it.
+  const TERMS = [];
+  Object.keys(SKILLS).forEach(name => {
+    TERMS.push([name, name]);                                // the main name
+    SKILLS[name].forEach(alias => TERMS.push([alias, name])); // each alias points back to the main name
+  });
+  TERMS.sort((a, b) => b[0].length - a[0].length);           // longest first
+  const CANON = new Map(TERMS);                              // quick lookup: written form -> main skill name
+
+  // Very common words that carry no meaning, so we ignore them when matching.
+  const STOP = new Set(["the","and","a","an","of","to","in","for","with","on","is","are","we","you","our",
+    "will","be","as","or","at","by","from","this","that","have","has","it","your","their","who","can","should"]);
+
+  // Make special characters (like + in c++) safe to use inside a search pattern.
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&"); }
+
+  // One pattern that finds any known skill as a whole word (so "java" does not match inside "javascript").
+  function skillPattern() {
+    return new RegExp("(?<![a-z0-9])(" + TERMS.map(t => escapeRe(t[0])).join("|") + ")(?![a-z0-9])", "gi");
+  }
+
+  // Find which skills appear in the text. Returns main skill names, in the order they appear.
+  function findSkills(text) {
+    const found = new Set();                                 // a Set ignores duplicates
+    const pattern = skillPattern();                          // the search pattern
+    let m;
+    while ((m = pattern.exec(text || "")) !== null) {        // go through every match
+      found.add(CANON.get(m[1].toLowerCase()));              // store the main name (so "k8s" is stored as "kubernetes")
+    }
+    return [...found];                                       // turn the Set into a list
+  }
+
+  // Turn text into a list of useful lower-case words.
+  function words(text) {
+    const found = (text || "").toLowerCase().match(/[a-z][a-z0-9+#\/.\-]*/g) || []; // pick out word-like pieces
+    return found
+      .map(w => w.replace(/^[.\-]+|[.\-]+$/g, ""))           // remove dots/dashes stuck to the ends
+      .filter(w => w.length > 1 && !STOP.has(w));            // drop 1-letter words and stop words
+  }
+
+  // Word-based score 1 - Keyword overlap: what share of the job's unique words appear in the resume?
+  function keywordScore(resume, job) {
+    const jobWords = new Set(words(job));                    // unique important words in the job description
+    if (jobWords.size === 0) return 0;                       // nothing to compare -> 0%
+    const resumeWords = new Set(words(resume));              // unique important words in the resume
+    let hits = 0;                                            // counter for shared words
+    jobWords.forEach(w => { if (resumeWords.has(w)) hits++; }); // add 1 for each job word the resume also has
+    return (hits / jobWords.size) * 100;                     // convert the fraction to a percentage
+  }
+
+  // Word-based score 2 - TF-IDF + cosine similarity, written by hand so you can explain every step.
+  function tfidfScore(resume, job) {
+    const docs = [words(resume), words(job)];                // two "documents": resume and job description
+    if (docs[0].length === 0 || docs[1].length === 0) return 0; // empty text -> 0%
+    const vocab = new Set([...docs[0], ...docs[1]]);         // every distinct word across both documents
+    const counts = docs.map(d => {                           // TF = how many times each word appears in a document
+      const m = {}; d.forEach(w => { m[w] = (m[w] || 0) + 1; }); return m;
+    });
+    const vectors = [{}, {}];                                // the number-lists (one per document)
+    vocab.forEach(w => {                                     // go through every word
+      const df = (counts[0][w] ? 1 : 0) + (counts[1][w] ? 1 : 0); // DF = in how many documents the word appears (0-2)
+      const idf = Math.log((1 + 2) / (1 + df)) + 1;          // IDF: words in fewer documents get a bigger weight
+      vectors[0][w] = (counts[0][w] || 0) * idf;             // TF-IDF weight for the resume
+      vectors[1][w] = (counts[1][w] || 0) * idf;             // TF-IDF weight for the job description
+    });
+    let dot = 0, magA = 0, magB = 0;                         // pieces for the cosine formula
+    vocab.forEach(w => {
+      dot  += vectors[0][w] * vectors[1][w];                 // dot product: big when both documents use the same weighted words
+      magA += vectors[0][w] ** 2;                            // squared length of the resume vector
+      magB += vectors[1][w] ** 2;                            // squared length of the job vector
+    });
+    if (magA === 0 || magB === 0) return 0;                  // avoid dividing by zero
+    return (dot / (Math.sqrt(magA) * Math.sqrt(magB))) * 100; // cosine similarity as a percentage (100 = identical)
+  }
+
+  // Put one list of skills into the page as little pills.
+  function showChips(id, list) {
+    const box = document.getElementById(id);                 // find the box on the page
+    box.innerHTML = "";                                      // clear old results
+    if (list.length === 0) {                                 // nothing to show
+      const none = document.createElement("span");          // make a quiet "none" label
+      none.className = "none"; none.textContent = "none";
+      box.appendChild(none);
+      return;
+    }
+    list.forEach(s => {                                      // one pill per skill
+      const el = document.createElement("span");             // make a new pill
+      el.textContent = s;                                    // put the skill name inside (textContent is safe from HTML injection)
+      box.appendChild(el);                                   // add it to the page
+    });
+  }
+
+  // ---------- Resume check: things a recruiter or ATS looks for ----------
+  const CHECKS = [                                           // [what to look for, pattern that finds it]
+    ["Email address",        /[\w.+-]+@[\w-]+\.[\w.]+/],
+    ["Phone number",         /(\+?\d[\d\s-]{8,}\d)/],
+    ["LinkedIn link",        /linkedin/i],
+    ["GitHub link",          /github\.com\/\w+/i],
+    ["Education section",    /education|b\.?\s?tech|bachelor|cgpa|university/i],
+    ["Skills section",       /\bskills?\b|technologies|tech stack/i],
+    ["Projects section",     /\bprojects?\b/i],
+    ["Experience or internship", /experience|intern(ship)?\b|trainee/i],
+    ["Certifications or achievements", /certif|achievement|award|rank|winner|hackathon/i]
+  ];
+  const VERBS = /\b(built|developed|designed|implemented|created|deployed|led|optimi[sz]ed|automated|reduced|improved|launched|analy[sz]ed|integrated|containeri[sz]ed|managed|tested|trained|migrated|configured)\b/gi; // strong action verbs
+
+  // Run every check on the resume text and gather simple statistics.
+  function checkResume(resume) {
+    const rows = CHECKS.map(([label, re]) => ({ label, found: re.test(resume) })); // found or not for each item
+    const wordCount = resume.trim().split(/\s+/).length;     // how many words in total
+    const noContacts = resume.replace(/[\w.+-]+@[\w.-]+/g, "").replace(/\d{7,}/g, ""); // remove emails and phone numbers before counting numbers
+    const numbers = (noContacts.match(/\b\d+(?:\.\d+)?%?/g) || []).length; // numbers and percentages
+    const verbs = [...new Set((resume.match(VERBS) || []).map(v => v.toLowerCase()))]; // distinct action verbs used
+    return { rows, wordCount, numbers, verbs };
+  }
+
+  // Turn the findings into a short list of specific advice.
+  function makeTips(check, missing) {
+    const tips = [];                                         // we collect advice here
+    const lacking = check.rows.filter(r => !r.found).map(r => r.label.toLowerCase()); // checklist items not found
+    if (lacking.length) tips.push("Add what is missing from the checklist: " + lacking.slice(0, 3).join(", ") + ".");
+    if (check.numbers < 4) tips.push("Put numbers in your project lines, such as users, speed gained or accuracy. Results with numbers read stronger.");
+    if (check.verbs.length < 3) tips.push("Start project lines with action verbs like built, deployed or automated.");
+    if (check.wordCount > 700) tips.push("Your resume is long. Aim for one page, around 400 to 600 words.");
+    if (check.wordCount < 150) tips.push("Your resume is very short. Add project and skills detail.");
+    if (missing.length) tips.push("If you really have " + missing.slice(0, 2).join(" or ") + ", add it with a project line. If not, learn one of them first.");
+    return tips.slice(0, 5);                                 // keep it short
+  }
+
+  // ---------- History: remember the last run so you can see your progress ----------
+  const KEY = "smarthire-last-run";                          // name of the saved item
+  function loadLast() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } } // read it; if the browser blocks storage, return nothing
+  function saveLast(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} } // save it; ignore errors
+
+  // ---------- Page wiring ----------
+  let summaryText = "";                                      // the text used by the "Copy summary" button
+
+  // Sample text so you can see the app work in one click.
+  document.getElementById("example").addEventListener("click", () => {
+    document.getElementById("resume").value =                // fill the resume box
+      "Anandita Sample | sample@email.com | +91 98765 43210 | github.com/sample | linkedin.com/in/sample\n\n" +
+      "Education: B.Tech CSE, CGPA 7.4\n\nProjects\nBuilt a REST API in Python and Flask for 200+ users, containerised with Docker.\n" +
+      "Deployed on AWS EC2 and automated tests with Git and GitHub. Hands-on with ML, Linux, DSA.\n\nSkills: Python, SQL, Docker, AWS, Git";
+    document.getElementById("job").value =                   // fill the job box
+      "We are hiring a DevOps-minded Python engineer. You will build Flask services, use Docker and Kubernetes, " +
+      "write Terraform for AWS, run CI/CD with Jenkins, and work on Linux. Knowledge of machine learning and good testing and Git habits needed.";
+  });
+
+  // Empty both boxes and hide the results.
+  document.getElementById("clear").addEventListener("click", () => {
+    document.getElementById("resume").value = "";
+    document.getElementById("job").value = "";
+    document.getElementById("result").style.display = "none";
+    document.getElementById("check").style.display = "none";
+  });
+
+  // Let the user load a .txt file into the resume box.
+  document.getElementById("file").addEventListener("change", e => {
+    const file = e.target.files[0];                          // the file the user picked
+    if (!file) return;                                       // nothing picked -> stop
+    const reader = new FileReader();                         // the browser's built-in file reader
+    reader.onload = () => { document.getElementById("resume").value = reader.result; }; // copy text into the box
+    reader.readAsText(file);                                 // start reading the file as text
+  });
+
+  // Copy the summary to the clipboard.
+  document.getElementById("copy").addEventListener("click", async () => {
+    const btn = document.getElementById("copy");
+    try { await navigator.clipboard.writeText(summaryText); }   // modern way
+    catch (e) {                                                 // fallback for browsers that block the clipboard
+      const t = document.createElement("textarea"); t.value = summaryText;
+      document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+    }
+    btn.textContent = "Copied";                              // confirm what happened
+    setTimeout(() => { btn.textContent = "Copy summary"; }, 1800); // restore the label
+  });
+
+  // Open the print dialog (choose "Save as PDF" there).
+  document.getElementById("print").addEventListener("click", () => window.print());
+
+  // When the form is submitted, run the analysis.
+  document.getElementById("form").addEventListener("submit", e => {
+    e.preventDefault();                                      // stop the page from reloading
+    const resume = document.getElementById("resume").value;  // text in the resume box
+    const job = document.getElementById("job").value;        // text in the job description box
+    const method = document.getElementById("method").value;  // "skills", "keyword" or "tfidf"
+    if (!resume.trim() || !job.trim()) {                     // both boxes are required
+      alert("Please provide both a resume and a job description.");
+      return;
+    }
+
+    const jobSkills = findSkills(job);                       // skills the job asks for
+    const resumeSkills = findSkills(resume);                 // skills the resume has
+    const matched = jobSkills.filter(s => resumeSkills.includes(s));  // wanted AND have
+    const missing = jobSkills.filter(s => !resumeSkills.includes(s)); // wanted but missing
+
+    const tfidf = Math.round(tfidfScore(resume, job) * 10) / 10;      // word-based score 2
+    const keyword = Math.round(keywordScore(resume, job) * 10) / 10;  // word-based score 1
+    const skillsPct = jobSkills.length ? Math.round((matched.length / jobSkills.length) * 100) : 0; // share of skills covered
+
+    // Which number goes in the ring? If the job has no known skills, fall back to TF-IDF.
+    let used = method, score;
+    if (method === "skills" && jobSkills.length === 0) used = "tfidf";
+    score = used === "skills" ? skillsPct : used === "keyword" ? keyword : tfidf;
+
+    // Skills coverage is judged more strictly than word overlap, which always runs lower.
+    const strong = used === "skills" ? 70 : 60, moderate = used === "skills" ? 40 : 35;
+    let level = "bad", label = "Weak match", advice = "Build the missing skills first.";     // default (low score)
+    if (score >= strong) { level = "good"; label = "Strong match"; advice = "You are ready to apply."; }                      // high score
+    else if (score >= moderate) { level = "mid"; label = "Moderate match"; advice = "Tailor your resume to the missing skills."; } // middle score
+
+    const last = loadLast();                                 // the previous run, if any
+    let note = "";                                           // text comparing with the last run
+    if (last && last.total > 0 && jobSkills.length > 0) {
+      const diff = skillsPct - last.pct;                     // change in percentage points
+      note = "Last run: " + last.covered + " of " + last.total + " skills (" + last.pct + "%). " +
+        (diff > 0 ? "Up " + diff + " points." : diff < 0 ? "Down " + Math.abs(diff) + " points." : "No change.");
+    }
+    if (jobSkills.length > 0) saveLast({ covered: matched.length, total: jobSkills.length, pct: skillsPct }); // remember this run
+
+    const check = checkResume(resume);                       // resume checklist and statistics
+    const tips = makeTips(check, missing);                   // advice
+    const methodName = { skills: "Skills covered", keyword: "Keyword match", tfidf: "TF-IDF similarity" }[used];
+
+    // ----- draw the result card -----
+    const result = document.getElementById("result");
+    result.style.display = "block";                          // reveal the result card
+    document.getElementById("score").textContent = Math.round(score * 10) / 10; // show the percentage with at most 1 decimal so it fits the ring
+    const CIRC = 326.73;                                     // length of the ring circle (2 x pi x radius 52)
+    const arc = document.getElementById("arc");              // the coloured arc
+    arc.style.strokeDashoffset = CIRC * (1 - Math.min(score, 100) / 100); // hide the unused part of the arc
+    arc.style.stroke = "var(--" + level + ")";               // colour the arc green / amber / rose
+    const badge = document.getElementById("badge");          // the verdict label
+    badge.textContent = label; badge.className = "badge " + level; // set its text and colour
+    document.getElementById("count").textContent = jobSkills.length
+      ? matched.length + " of " + jobSkills.length + " skills this job asks for are on your resume"
+      : "No known skills found in this job description";
+    document.getElementById("feedback").textContent = advice;       // show the advice
+    document.getElementById("method-note").textContent = "Method: " + methodName + (used !== method ? " (used because no known skills were found in the job description)" : "");
+    document.getElementById("history-note").textContent = note;     // comparison with last time
+    showChips("matched", matched);                           // draw matched skills
+    showChips("missing", missing);                           // draw missing skills
+    document.getElementById("others").textContent =
+      "Word-based scores for comparison. Text similarity (TF-IDF): " + tfidf + "%. Keyword overlap: " + keyword + "%. " +
+      "They compare every word, not just skills, so they run lower. Use them as a second opinion.";
+
+    // ----- draw the resume check card -----
+    document.getElementById("check").style.display = "block";
+    const list = document.getElementById("checklist");       // the checklist
+    list.innerHTML = "";
+    check.rows.forEach(r => {
+      const li = document.createElement("li");               // one row
+      const a = document.createElement("span"); a.textContent = r.label;                        // the item name
+      const b = document.createElement("span"); b.textContent = r.found ? "Found" : "Not found"; // the result
+      b.className = "tag " + (r.found ? "yes" : "no");       // green pill or rose pill
+      li.append(a, b); list.appendChild(li);
+    });
+    document.getElementById("stats").textContent =
+      check.wordCount + " words. " + check.numbers + " numbers or percentages. Action verbs used: " +
+      (check.verbs.length ? check.verbs.join(", ") : "none") + ".";
+    const tipBox = document.getElementById("tips");          // the next steps
+    tipBox.innerHTML = "";
+    (tips.length ? tips : ["Your resume covers the basics. Tailor it to each job."]).forEach(t => {
+      const li = document.createElement("li"); li.textContent = t; tipBox.appendChild(li);
+    });
+
+    summaryText = ["SmartHire summary",                      // text for the Copy button
+      methodName + ": " + Math.round(score * 10) / 10 + "%",
+      "Skills covered: " + matched.length + " of " + jobSkills.length,
+      "You have: " + (matched.join(", ") || "none"),
+      "To add: " + (missing.join(", ") || "none"),
+      "Text similarity (TF-IDF): " + tfidf + "%",
+      "Keyword overlap: " + keyword + "%",
+      "Next steps: " + (tips.join(" ") || "none")].join("\n");
+
+    result.scrollIntoView({ behavior: "smooth", block: "start" }); // bring results into view
+  });
+</script>
+</body>
+</html>
